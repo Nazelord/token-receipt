@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test test/core.test.js
+      - run: for f in extension/*.js; do node --check "$f"; done
+      - run: cp LICENSE NOTICE extension/ && cd extension && zip -r ../token-receipt.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: token-receipt
+          path: token-receipt.zip

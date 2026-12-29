@@ -1,0 +1,25 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test test/core.test.js
+      - name: La etiqueta debe coincidir con la versión del manifest
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./extension/manifest.json').version")"
+      - run: cp LICENSE NOTICE extension/ && cd extension && zip -r ../token-receipt.zip .
+      - name: Subir a Chrome Web Store y enviar a revisión
+        run: node .github/scripts/publish.mjs token-receipt.zip
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
